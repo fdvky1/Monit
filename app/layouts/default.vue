@@ -3,8 +3,7 @@ const route = useRoute()
 const { clear, user } = useUserSession()
 const { dark, toggle } = useTheme()
 const open = ref(false)
-const ready = useState<boolean | null>('initialized')
-const { data: settings } = await useFetch('/api/settings', { immediate: !!ready.value, default: () => ({ site_name: 'Monit*', retention_days: 30 }) })
+const { data: settings } = await useFetch('/api/settings', { default: () => ({ site_name: 'Monit*', retention_days: 30, r2: false }) })
 
 const nav = [
   { to: '/', label: 'Dashboard', icon: 'M3 12l9-9 9 9M5 10v10h14V10' },

@@ -11,11 +11,10 @@ async function submit() {
   error.value = ''
   loading.value = true
   try {
-    const res = await $fetch('/api/auth/login', { method: 'POST', body: form })
+    await $fetch('/api/auth/login', { method: 'POST', body: form })
     await refreshSession()
-    useState('initialized').value = res.initialized
     const next = String(route.query.next || '/')
-    await navigateTo(res.initialized ? (next.startsWith('/') && !next.startsWith('//') ? next : '/') : '/setup')
+    await navigateTo(next.startsWith('/') && !next.startsWith('//') ? next : '/')
   }
   catch (e) {
     error.value = apiError(e)

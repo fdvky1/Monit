@@ -6,7 +6,7 @@ const toast = useToast()
 const { data: page, error } = await useFetch<any>(`/api/status-pages/${route.params.id}`)
 if (error.value) throw createError({ statusCode: 404, statusMessage: 'Status page not found', fatal: true })
 const { data: monitors } = await useFetch('/api/monitors', { default: () => [] as any[] })
-const { data: setup } = await useFetch('/api/setup')
+const { data: settings } = await useFetch('/api/settings')
 useHead({ title: () => `Edit ${page.value?.title}` })
 
 const form = reactive(structuredClone(toRaw(page.value)))
@@ -109,7 +109,7 @@ async function remove() {
         <img v-if="form.logo_key" :src="`/api/assets/${form.logo_key}`" width="64" height="64" class="size-16 rounded border border-zinc-200 object-contain dark:border-zinc-800" alt="Logo">
         <div v-else class="flex size-16 items-center justify-center rounded border border-dashed border-zinc-300 text-xs text-muted dark:border-zinc-700">No logo</div>
         <div class="space-y-2">
-          <template v-if="setup?.r2">
+          <template v-if="settings?.r2">
             <label class="btn-ghost has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-current">
               {{ uploading ? 'Uploading…' : 'Upload logo' }}
               <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" class="sr-only" :disabled="uploading" @change="upload">

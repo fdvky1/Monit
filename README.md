@@ -13,18 +13,25 @@ Uptime monitoring on a single Cloudflare Worker (Nuxt 4). Checks run via Cron Tr
 
 ## Deploy
 
+**Dashboard:** fork this repo, then in Cloudflare go to Workers → Create → Import a repository. Set the deploy command to `pnpm run deploy` and add the secrets below under Settings → Variables and Secrets.
+
+**CLI:**
+
 ```bash
 pnpm install
 pnpm exec wrangler login
-pnpm exec wrangler d1 create monit             # copy database_id into wrangler.jsonc
-pnpm exec wrangler r2 bucket create monit-assets  # optional; else remove r2_buckets from wrangler.jsonc
 pnpm exec wrangler secret put NUXT_ADMIN_USERNAME
 pnpm exec wrangler secret put NUXT_ADMIN_PASSWORD
 openssl rand -base64 32 | pnpm exec wrangler secret put NUXT_APP_SECRET
+openssl rand -hex 16 | tee /dev/stderr | pnpm exec wrangler secret put NUXT_SETUP_TOKEN
 pnpm run deploy
 ```
 
-Open `https://<worker>.workers.dev/login`, sign in, and run migrations at `/setup` (also after updates that add migrations).
+Either way, D1 and R2 are created on the first deploy and `pnpm run deploy` applies migrations from `migrations/`, so the app is ready at `https://<worker>.workers.dev/login`. If you deploy with plain `wrangler deploy`, apply migrations with:
+
+```bash
+curl "https://<worker>.workers.dev/api/setup?token=<NUXT_SETUP_TOKEN>"
+```
 
 ## Local development
 
@@ -42,6 +49,7 @@ pnpm test
 |---|---|
 | `NUXT_ADMIN_USERNAME` / `NUXT_ADMIN_PASSWORD` | Admin credentials (secret) |
 | `NUXT_APP_SECRET` | Session key, min 32 chars (secret) |
+| `NUXT_SETUP_TOKEN` | Protects `/api/setup` (secret) |
 | `NUXT_MAX_CHECKS_PER_TICK` | Max checks per minute (default 40) |
 
 ## Limits

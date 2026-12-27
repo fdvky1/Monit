@@ -7,8 +7,9 @@
   // One trigger that fires every minute. Each monitor's own cron expression
   // is evaluated in code (see server/utils/scheduler.ts).
   "triggers": { "crons": ["* * * * *"] },
+  // D1 and R2 are created on first deploy and their IDs written back here.
   "d1_databases": [
-    { "binding": "DB", "database_name": "monit", "database_id": "REPLACE_WITH_D1_ID" }
+    { "binding": "DB", "database_name": "monit" }
   ],
   "r2_buckets": [
     { "binding": "BUCKET", "bucket_name": "monit-assets" }

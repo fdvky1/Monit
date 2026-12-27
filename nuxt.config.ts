@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineNuxtConfig({
@@ -19,11 +20,14 @@ export default defineNuxtConfig({
   runtimeConfig: {
     adminUsername: '', // NUXT_ADMIN_USERNAME
     adminPassword: '', // NUXT_ADMIN_PASSWORD
+    setupToken: '', // NUXT_SETUP_TOKEN
     maxChecksPerTick: 40, // NUXT_MAX_CHECKS_PER_TICK
     session: { maxAge: 60 * 60 * 24 * 7 }, // sealed with NUXT_APP_SECRET
   },
   nitro: {
     preset: 'cloudflare_module',
     cloudflare: { deployConfig: true, nodeCompat: true },
+    // bundles /migrations so /api/setup can apply the same SQL files as wrangler
+    serverAssets: [{ baseName: 'migrations', dir: fileURLToPath(new URL('./migrations', import.meta.url)) }],
   },
 })

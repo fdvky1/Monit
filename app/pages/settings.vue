@@ -3,7 +3,6 @@ useHead({ title: 'Settings' })
 const toast = useToast()
 const { data } = await useFetch('/api/settings')
 const form = reactive({ site_name: data.value?.site_name ?? 'Monit*', retention_days: data.value?.retention_days ?? 30 })
-const { data: setup } = await useFetch('/api/setup')
 const saving = ref(false)
 const running = ref(false)
 
@@ -53,11 +52,9 @@ async function runTick() {
 
     <section class="card space-y-3 p-5 text-sm">
       <h2 class="font-semibold">System</h2>
-      <div class="flex justify-between"><span class="text-muted">Database</span><span>{{ setup?.initialized ? 'Up to date' : `${setup?.pending.length} pending migration(s)` }}</span></div>
-      <div class="flex justify-between"><span class="text-muted">R2 storage</span><span>{{ setup?.r2 ? 'Connected' : 'Not bound' }}</span></div>
+      <div class="flex justify-between"><span class="text-muted">R2 storage</span><span>{{ data?.r2 ? 'Connected' : 'Not bound' }}</span></div>
       <div class="flex justify-between"><span class="text-muted">Scheduler</span><span>Cron trigger every minute</span></div>
       <div class="flex flex-wrap gap-2 pt-2">
-        <NuxtLink v-if="!setup?.initialized" to="/setup" class="btn-primary">Run setup</NuxtLink>
         <button type="button" class="btn-ghost" :disabled="running" @click="runTick">{{ running ? 'Running…' : 'Run due checks now' }}</button>
       </div>
       <p class="hint">"Run due checks now" runs one scheduler tick by hand. Useful in local dev, where no cron trigger fires.</p>

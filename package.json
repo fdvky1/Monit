@@ -9,7 +9,7 @@
     "preview": "nuxt build && wrangler dev --test-scheduled",
     "postinstall": "nuxt prepare",
     "test": "node --test tests/",
-    "deploy": "nuxt build && wrangler deploy",
+    "deploy": "nuxt build && wrangler deploy && wrangler d1 migrations apply DB --remote -c wrangler.jsonc",
     "cf-typegen": "wrangler types"
   },
   "dependencies": {
