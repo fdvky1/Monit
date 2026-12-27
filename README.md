@@ -1,4 +1,4 @@
-# Monit\*
+# Monit<span style="font-size: 1.4em; font-weight: 700; position: relative; top: 0.25em;">*</span>
 
 Uptime monitoring on a single Cloudflare Worker (Nuxt 4). Checks run via Cron Trigger, data lives in D1, logos in R2.
 
@@ -13,30 +13,21 @@ Uptime monitoring on a single Cloudflare Worker (Nuxt 4). Checks run via Cron Tr
 
 ## Deploy
 
-**Dashboard:** fork this repo, then in Cloudflare go to Workers → Create → Import a repository. Set the deploy command to `pnpm run deploy` and add the secrets below under Settings → Variables and Secrets.
+1. **Fork this project**
+2. **Create the Worker.** In the Cloudflare dashboard go to Workers & Pages → Create → Import a repository, pick your fork of this repo, and set the deploy command to `pnpm run deploy`.
+![Create worker](.github/docs/Screenshot%202026-12-28%20at%2000.30.33.jpeg)
 
-**CLI:**
+3. **Add runtime secrets and redeploy.** In the Worker, open Settings → Variables and Secrets and add `NUXT_ADMIN_USERNAME`, `NUXT_ADMIN_PASSWORD` and `NUXT_APP_SECRET` (32+ random characters) as secrets, then redeploy.
+![Create worker](.github/docs/Screenshot%202026-12-28%20at%2000.32.17.jpeg)
+   <!-- screenshot: secrets -->
 
-```bash
-pnpm install
-pnpm exec wrangler login
-pnpm exec wrangler secret put NUXT_ADMIN_USERNAME
-pnpm exec wrangler secret put NUXT_ADMIN_PASSWORD
-openssl rand -base64 32 | pnpm exec wrangler secret put NUXT_APP_SECRET
-openssl rand -hex 16 | tee /dev/stderr | pnpm exec wrangler secret put NUXT_SETUP_TOKEN
-pnpm run deploy
-```
-
-Either way, D1 and R2 are created on the first deploy and `pnpm run deploy` applies migrations from `migrations/`, so the app is ready at `https://<worker>.workers.dev/login`. If you deploy with plain `wrangler deploy`, apply migrations with:
-
-```bash
-curl "https://<worker>.workers.dev/api/setup?token=<NUXT_SETUP_TOKEN>"
-```
+3. **Done.** Open `https://<worker>.workers.dev/login`. D1, R2 and database migrations are handled by the deploy.
 
 ## Local development
 
 ```bash
 cp .dev.vars.example .dev.vars && cp .dev.vars.example .env
+pnpm exec wrangler d1 migrations apply DB --local -c wrangler.jsonc
 pnpm dev       # http://localhost:3000 (no cron; use Settings → Run due checks now)
 pnpm preview   # real workerd; trigger cron with:
 curl "http://localhost:8787/__scheduled?cron=*+*+*+*+*"
@@ -49,7 +40,6 @@ pnpm test
 |---|---|
 | `NUXT_ADMIN_USERNAME` / `NUXT_ADMIN_PASSWORD` | Admin credentials (secret) |
 | `NUXT_APP_SECRET` | Session key, min 32 chars (secret) |
-| `NUXT_SETUP_TOKEN` | Protects `/api/setup` (secret) |
 | `NUXT_MAX_CHECKS_PER_TICK` | Max checks per minute (default 40) |
 
 ## Limits
