@@ -1,0 +1,31 @@
+{
+  "name": "monit",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "nuxt dev",
+    "generate": "nuxt generate",
+    "preview": "nuxt build && wrangler dev --test-scheduled",
+    "postinstall": "nuxt prepare",
+    "test": "node --test tests/",
+    "deploy": "nuxt build && wrangler deploy",
+    "cf-typegen": "wrangler types"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "croner": "^11.2.1",
+    "cronstrue": "^3.71.0",
+    "nuxt": "^4.7.1",
+    "nuxt-auth-utils": "^0.6.5",
+    "tailwindcss": "^4.3.5",
+    "vue": "^3.5.46",
+    "vue-router": "^5.5.3"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "typescript": "^6.0.3",
+    "vue-tsc": "^3.4.4",
+    "wrangler": "^4.177.0"
+  }
+}

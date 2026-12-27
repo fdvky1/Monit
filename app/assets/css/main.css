@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Status colors switch per theme so text stays AA in both (see DESIGN.md). */
+:root {
+  --up: #15803d;
+  --down: #b91c1c;
+  --pending: #b45309;
+  --maint: #1d4ed8;
+  --muted: #52525c;
+  --on-status: #ffffff;
+}
+.dark {
+  --up: #4ade80;
+  --down: #f87171;
+  --pending: #fbbf24;
+  --maint: #60a5fa;
+  --muted: #a1a1aa;
+  --on-status: #09090b;
+}
+
+@theme inline {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-up: var(--up);
+  --color-down: var(--down);
+  --color-pending: var(--pending);
+  --color-maint: var(--maint);
+  --color-muted: var(--muted);
+  --color-on-status: var(--on-status);
+}
+
+@layer base {
+  /* Preflight resets these to the arrow cursor. */
+  a[href], button:not(:disabled), summary, select:not(:disabled), label[for], label:has(> input[type="checkbox"]), label:has(> input[type="radio"]), label:has(> input[type="file"]), [role="button"], input[type="checkbox"], input[type="radio"], input[type="color"] {
+    cursor: pointer;
+  }
+  button:disabled, select:disabled, input:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  input[type="checkbox"], input[type="radio"] { accent-color: currentColor; }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { transition-duration: 0.01ms !important; animation: none !important; }
+  }
+}
+
+@utility card { @apply rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900; }
+/* 16px on phones prevents iOS zoom on focus */
+@utility input { @apply w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 placeholder:text-muted sm:text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100; }
+@utility label { @apply mb-1 block text-sm font-medium text-zinc-800 dark:text-zinc-200; }
+@utility hint { @apply mt-1 text-xs text-muted; }
+@utility btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors disabled:opacity-50 sm:min-h-9; }
+@utility btn-primary { @apply btn bg-zinc-900 text-white hover:bg-zinc-700 active:bg-zinc-600 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300 dark:active:bg-zinc-400; }
+@utility btn-ghost { @apply btn border border-zinc-300 text-zinc-800 hover:bg-zinc-100 active:bg-zinc-200 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:active:bg-zinc-700; }
+@utility btn-danger { @apply btn bg-red-700 text-white hover:bg-red-600 active:bg-red-800; }
+@utility table-head { @apply px-4 py-2 text-left text-xs font-medium text-muted; }
+@utility segmented { @apply flex rounded-lg border border-zinc-300 p-0.5 text-sm dark:border-zinc-700; }
+@utility segment { @apply min-h-10 rounded-md px-3 text-zinc-700 hover:bg-zinc-100 aria-pressed:bg-zinc-900 aria-pressed:text-white sm:min-h-8 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:aria-pressed:bg-zinc-100 dark:aria-pressed:text-zinc-900; }

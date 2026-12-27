@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "monit",
+  "compatibility_date": "2025-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // One trigger that fires every minute. Each monitor's own cron expression
+  // is evaluated in code (see server/utils/scheduler.ts).
+  "triggers": { "crons": ["* * * * *"] },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "monit", "database_id": "REPLACE_WITH_D1_ID" }
+  ],
+  "r2_buckets": [
+    { "binding": "BUCKET", "bucket_name": "monit-assets" }
+  ],
+  "vars": {
+    "NUXT_MAX_CHECKS_PER_TICK": "40"
+  }
+}
