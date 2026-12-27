@@ -92,7 +92,6 @@ export async function checkMonitor(db: D1Database, m: Monitor, maint: Set<number
 }
 
 export async function tick(db: D1Database, scheduledTime: number, limit: number) {
-  if (!(await isInitialized(db))) return { checked: 0 }
   const now = scheduledTime
   const { results: due } = await db.prepare(
     'SELECT * FROM monitors WHERE active = 1 AND next_run_at IS NOT NULL AND next_run_at <= ? ORDER BY next_run_at LIMIT ?',
