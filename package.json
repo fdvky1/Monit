@@ -2,6 +2,7 @@
   "name": "monit",
   "type": "module",
   "private": true,
+  "packageManager": "pnpm@12.29.0",
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev",
@@ -9,7 +10,7 @@
     "preview": "nuxt build && wrangler dev --test-scheduled",
     "postinstall": "nuxt prepare",
     "test": "node --test tests/",
-    "deploy": "nuxt build && wrangler deploy && wrangler d1 migrations apply DB --remote -c wrangler.jsonc",
+    "deploy": "wrangler deploy && wrangler d1 migrations apply DB --remote -c wrangler.jsonc",
     "cf-typegen": "wrangler types"
   },
   "dependencies": {
