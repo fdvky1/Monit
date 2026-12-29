@@ -5,7 +5,7 @@ const route = useRoute()
 const toast = useToast()
 const { data: page, error } = await useFetch<any>(`/api/status-pages/${route.params.id}`)
 if (error.value) throw createError({ statusCode: 404, statusMessage: 'Status page not found', fatal: true })
-const { data: monitors } = await useFetch('/api/monitors', { default: () => [] as any[] })
+const { data: monitors } = await useFetch('/api/monitors?basic=1', { default: () => [] as any[] })
 const { data: settings } = await useFetch('/api/settings')
 useHead({ title: () => `Edit ${page.value?.title}` })
 

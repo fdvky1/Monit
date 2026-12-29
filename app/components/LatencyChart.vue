@@ -34,7 +34,7 @@ const segments = computed(() => {
 const downs = computed(() => props.points.filter(p => p.status === 0))
 const ticksY = computed(() => [0, 0.25, 0.5, 0.75, 1].map(f => Math.round(maxY.value * f)))
 const ticksX = computed(() => Array.from({ length: 5 }, (_, i) => props.from + ((props.to - props.from) * i) / 4))
-const fmtTick = (t: number) => fmtDate(t, props.to - props.from > 86_400_000 * 1.5 ? { month: 'short', day: 'numeric' } : { hour: '2-digit', minute: '2-digit' })
+const fmtTick = (t: number) => fmtDate(t, props.to - props.from > DAY * 1.5 ? { month: 'short', day: 'numeric' } : { hour: '2-digit', minute: '2-digit' })
 
 function onMove(e: MouseEvent) {
   if (!svg.value || !props.points.length) return

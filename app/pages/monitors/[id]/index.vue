@@ -10,7 +10,7 @@ if (error.value) throw createError({ statusCode: 404, statusMessage: 'Monitor no
 const m = computed(() => data.value!.monitor as any)
 useHead({ title: () => m.value?.name ?? 'Monitor' })
 
-const RANGE_MS = { '1h': 3_600_000, '24h': 86_400_000, '7d': 604_800_000, '30d': 2_592_000_000 }
+const RANGE_MS = { '1h': 3_600_000, '24h': DAY, '7d': 7 * DAY, '30d': 30 * DAY }
 // recomputed whenever data refreshes so the x-axis ends at "now"
 const chartTo = computed(() => (data.value, Date.now()))
 

@@ -1,7 +1,5 @@
 import { STATUS, type StatusPageConfig } from '#shared/utils/status'
 
-const DAY = 86_400_000
-
 export default defineEventHandler(async (event) => {
   const db = useDB(event)
   const slug = String(getRouterParam(event, 'slug') ?? '').toLowerCase()
@@ -28,13 +26,11 @@ export default defineEventHandler(async (event) => {
   ])
 
   const byId = new Map((monitors!.results as any[]).map(m => [m.id, m]))
-  const daysBy = new Map<number, any[]>()
-  for (const d of days!.results as any[]) {
-    if (!daysBy.has(d.monitor_id)) daysBy.set(d.monitor_id, [])
-    daysBy.get(d.monitor_id)!.push({ day: d.day, up: d.up, down: d.down, maint: d.maint, latency: d.latency_count ? Math.round(d.latency_sum / d.latency_count) : null })
-  }
+  const daysBy = Map.groupBy(
+    (days!.results as any[]).map(d => ({ monitor_id: d.monitor_id, day: d.day, up: d.up, down: d.down, maint: d.maint, latency: d.latency_count ? Math.round(d.latency_sum / d.latency_count) : null })),
+    d => d.monitor_id,
+  )
   const h24 = new Map((last24!.results as any[]).map(r => [r.monitor_id, r]))
-  const pct = (up: number, down: number) => (up + down ? (up / (up + down)) * 100 : null)
 
   const sections = config.sections.map(s => ({
     name: s.name,
@@ -47,9 +43,9 @@ export default defineEventHandler(async (event) => {
         status: m.active ? m.status : null,
         lastCheckAt: m.last_check_at,
         latency: config.showLatency ? m.last_latency : null,
-        uptime24h: r ? pct(r.up, r.down) : null,
-        uptime90d: pct(d.reduce((a, x) => a + x.up, 0), d.reduce((a, x) => a + x.down, 0)),
-        days: d.map(x => (config.showLatency ? x : { ...x, latency: undefined })),
+        uptime24h: uptimePct(r?.up, r?.down),
+        uptime90d: uptimePct(d.reduce((a, x) => a + x.up, 0), d.reduce((a, x) => a + x.down, 0)),
+        days: d.map(({ monitor_id, ...x }) => (config.showLatency ? x : { ...x, latency: undefined })),
       }
     }),
   }))

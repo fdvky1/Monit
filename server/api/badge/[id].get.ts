@@ -18,20 +18,23 @@ function badge(label: string, value: string, color: string) {
 export default defineEventHandler(async (event) => {
   const id = routeId(event)
   const db = useDB(event)
-  if (!(await isPublicMonitor(db, id))) throw createError({ statusCode: 404, message: 'Badge not available' })
-  const m = await db.prepare('SELECT name, status, active, last_latency FROM monitors WHERE id = ?').bind(id).first<any>()
-  if (!m) throw createError({ statusCode: 404 })
   const q = getQuery(event)
   const type = String(q.type ?? 'status')
+  const days = [1, 7, 30, 90].includes(Number(q.days)) ? Number(q.days) : 30
+  // one D1 round trip instead of three
+  const [isPublic, monitor, uptime] = await db.batch([
+    publicMonitorQuery(db, id),
+    db.prepare('SELECT name, status, active, last_latency FROM monitors WHERE id = ?').bind(id),
+    db.prepare('SELECT SUM(up) AS up, SUM(down) AS down FROM stats_daily WHERE monitor_id = ? AND day >= ?').bind(id, dayKey(Date.now() - (days - 1) * DAY)),
+  ])
+  const m = monitor!.results[0] as any
+  if (!isPublic!.results.length || !m) throw createError({ statusCode: 404, message: 'Badge not available' })
   const label = String(q.label ?? (type === 'status' ? m.name : type)).slice(0, 40)
   let svg: string
 
   if (type === 'uptime') {
-    const days = [1, 7, 30, 90].includes(Number(q.days)) ? Number(q.days) : 30
-    const s = await db.prepare('SELECT SUM(up) AS up, SUM(down) AS down FROM stats_daily WHERE monitor_id = ? AND day >= ?')
-      .bind(id, dayKey(Date.now() - (days - 1) * 86_400_000)).first<{ up: number, down: number }>()
-    const total = (s?.up ?? 0) + (s?.down ?? 0)
-    const pct = total ? (s!.up / total) * 100 : null
+    const s = uptime!.results[0] as { up: number | null, down: number | null } | undefined
+    const pct = uptimePct(s?.up ?? 0, s?.down ?? 0)
     svg = badge(`${label} ${days}d`, pct == null ? 'n/a' : `${pct.toFixed(2)}%`, pct == null ? COLORS.gray! : pct >= 99 ? COLORS.green! : pct >= 95 ? COLORS.amber! : COLORS.red!)
   }
   else if (type === 'latency') {

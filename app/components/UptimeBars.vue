@@ -6,10 +6,9 @@ const cells = computed(() => {
   const map = new Map(props.days.map(d => [d.day, d]))
   const now = Date.now()
   return Array.from({ length: props.count }, (_, i) => {
-    const key = new Date(now - (props.count - 1 - i) * 86_400_000).toISOString().slice(0, 10)
+    const key = new Date(now - (props.count - 1 - i) * DAY).toISOString().slice(0, 10)
     const d = map.get(key)
-    const total = d ? d.up + d.down : 0
-    const pct = total ? (d!.up / total) * 100 : null
+    const pct = d ? uptimePct(d.up, d.down) : null
     const cls = !d ? 'bg-zinc-200 dark:bg-zinc-800'
       : pct === null ? 'bg-maint'
         : pct >= 99.9 ? 'bg-up' : pct >= 95 ? 'bg-pending' : 'bg-down'
@@ -21,7 +20,8 @@ const summary = computed(() => {
   const up = props.days.reduce((a, d) => a + d.up, 0)
   const down = props.days.reduce((a, d) => a + d.down, 0)
   const badDays = props.days.filter(d => d.down > 0).length
-  return up + down ? `Last ${props.count} days: ${((up / (up + down)) * 100).toFixed(2)}% uptime, ${badDays} day(s) with failures` : `No data for the last ${props.count} days`
+  const pct = uptimePct(up, down)
+  return pct != null ? `Last ${props.count} days: ${pct.toFixed(2)}% uptime, ${badDays} day(s) with failures` : `No data for the last ${props.count} days`
 })
 </script>
 

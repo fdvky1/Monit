@@ -1,9 +1,8 @@
 import type { D1Database, D1PreparedStatement } from '@cloudflare/workers-types'
-import { STATUS, type Monitor } from '#shared/utils/status'
+import { DAY, STATUS, type Monitor } from '#shared/utils/status'
 import type { CheckResult } from './checks'
 import type { AlertPayload, NotificationRow } from './notify'
 
-const DAY = 86_400_000
 // Workers allow 6 simultaneous outbound connections; more get queued while their
 // timeout clock runs, which would report healthy targets as timed out.
 const CONCURRENCY = 6
@@ -122,9 +121,11 @@ export async function tick(db: D1Database, scheduledTime: number, limit: number)
 
 async function dailyCleanup(db: D1Database, now: number) {
   const today = dayKey(now)
-  const last = await db.prepare(`SELECT value FROM settings WHERE key = 'last_cleanup'`).first<string>('value')
-  if (last === today) return
-  const days = Number(await db.prepare(`SELECT value FROM settings WHERE key = 'retention_days'`).first<string>('value')) || 30
+  // runs every minute: read both settings in one query
+  const { results } = await db.prepare(`SELECT key, value FROM settings WHERE key IN ('last_cleanup', 'retention_days')`).all<{ key: string, value: string }>()
+  const s = Object.fromEntries(results.map(r => [r.key, r.value]))
+  if (s.last_cleanup === today) return
+  const days = Number(s.retention_days) || 30
   await db.batch([
     db.prepare('DELETE FROM heartbeats WHERE ts < ?').bind(now - days * DAY),
     db.prepare('DELETE FROM stats_daily WHERE day < ?').bind(dayKey(now - 400 * DAY)),

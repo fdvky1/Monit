@@ -93,3 +93,8 @@ export interface PublicStatus {
   }[]
   generatedAt: number
 }
+
+export const DAY = 86_400_000
+
+/** Percent of up checks, or null when there were none (maintenance-only or no data). */
+export const uptimePct = (up = 0, down = 0) => (up + down ? (up / (up + down)) * 100 : null)

@@ -3,7 +3,7 @@ useHead({ title: 'Announcements' })
 const toast = useToast()
 const { data: list, refresh, error } = await useFetch('/api/announcements', { default: () => [] as any[] })
 const { data: pages } = await useFetch('/api/status-pages', { default: () => [] as any[] })
-const { data: monitors } = await useFetch('/api/monitors', { default: () => [] as any[] })
+const { data: monitors } = await useFetch('/api/monitors?basic=1', { default: () => [] as any[] })
 
 const SEVERITY: Record<string, { label: string, cls: string }> = {
   info: { label: 'Info', cls: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300' },
