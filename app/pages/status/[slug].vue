@@ -4,6 +4,9 @@ definePageMeta({ layout: false })
 const route = useRoute()
 const { data, error, refresh } = await useFetch<PublicStatus>(`/api/public/status/${route.params.slug}`)
 if (error.value) throw createError({ statusCode: 404, statusMessage: 'Status page not found', fatal: true })
+// no session in this HTML (auth loadStrategy 'none'), so published pages are the same for everyone:
+// edge-cache like the API. Drafts are admin-only previews and stay private.
+if (import.meta.server && data.value?.page.published) useResponseHeader('cache-control').value = 'public, max-age=0, s-maxage=60'
 
 const p = computed(() => data.value!.page)
 useHead({

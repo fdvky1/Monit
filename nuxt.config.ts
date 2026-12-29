@@ -4,6 +4,9 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-12-01',
   devtools: { enabled: true },
   modules: ['nuxt-auth-utils'],
+  // the session is loaded in auth.global.ts for admin routes only, so public status page HTML
+  // never embeds it and can be edge-cached
+  auth: { loadStrategy: 'none' },
   css: ['~/assets/css/main.css'],
   vite: { plugins: [tailwindcss()] },
   app: {
@@ -22,6 +25,8 @@ export default defineNuxtConfig({
     maxChecksPerTick: 40, // NUXT_MAX_CHECKS_PER_TICK
     session: { maxAge: 60 * 60 * 24 * 7 }, // sealed with NUXT_APP_SECRET
   },
+  // never let Workers Cache store a response by accident: admin data is cookie-authenticated
+  routeRules: { '/**': { headers: { 'cache-control': 'private, no-store' } } },
   nitro: {
     preset: 'cloudflare_module',
     cloudflare: { deployConfig: true, nodeCompat: true },
