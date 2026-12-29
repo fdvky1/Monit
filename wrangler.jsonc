@@ -4,6 +4,10 @@
   "compatibility_date": "2025-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // Workers Cache serves cacheable GET responses without invoking the Worker. The key ignores
+  // cookies, so everything defaults to private (nuxt.config.ts routeRules) and only public
+  // endpoints opt in with s-maxage.
+  "cache": { "enabled": true },
   // One trigger that fires every minute. Each monitor's own cron expression
   // is evaluated in code (see server/utils/scheduler.ts).
   "triggers": { "crons": ["* * * * *"] },

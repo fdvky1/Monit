@@ -65,7 +65,9 @@ export default defineEventHandler(async (event) => {
           : activeAnns.some(a => a.severity === 'minor') ? 'degraded'
             : 'operational'
 
-  setHeader(event, 'cache-control', 'public, max-age=30')
+  // published pages are the same for everyone: edge-cache 60s (one Worker run per minute at most);
+  // drafts are admin-only previews and keep the private default
+  if (page.published) setHeader(event, 'cache-control', 'public, max-age=0, s-maxage=60')
   return {
     siteName: (site!.results[0] as any)?.value ?? 'Monit*',
     page: {
