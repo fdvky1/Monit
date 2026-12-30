@@ -7,6 +7,10 @@ import type { AlertPayload, NotificationRow } from './notify'
 // timeout clock runs, which would report healthy targets as timed out.
 const CONCURRENCY = 6
 
+// No retry or recheck starts later than this into a tick, so with the 30 s max timeout
+// they finish before the next minute's tick begins.
+const EXTRA_WORK_MS = 25_000
+
 interface Outcome {
   statements: D1PreparedStatement[]
   alert?: { monitor: Monitor, payload: AlertPayload }
@@ -22,11 +26,19 @@ export async function maintenanceMonitorIds(db: D1Database, now: number) {
   return new Set(results.flatMap(r => JSON.parse(r.monitor_ids || '[]') as number[]))
 }
 
-/** Builds the writes for one check result and decides whether to alert. */
-export function recordResult(db: D1Database, m: Monitor, r: CheckResult, ts: number, inMaintenance: boolean): Outcome {
+/**
+ * Builds the writes for one check result and decides whether to alert.
+ * A `recheck` that is still down is not logged: uptime is a ratio of check counts, so
+ * extra down checks between scheduled runs would inflate downtime.
+ */
+export function recordResult(db: D1Database, m: Monitor, r: CheckResult, ts: number, inMaintenance: boolean, recheck = false): Outcome {
   const status = inMaintenance ? STATUS.MAINTENANCE : r.ok ? STATUS.UP : STATUS.DOWN
   const message = r.message.slice(0, 1000)
   const statements = [
+    db.prepare('UPDATE monitors SET status = ?, last_check_at = ?, last_latency = ?, last_message = ? WHERE id = ?')
+      .bind(status, ts, r.latency, message, m.id),
+  ]
+  if (!recheck || status !== STATUS.DOWN) statements.push(
     db.prepare('INSERT INTO heartbeats (monitor_id, ts, status, latency, message) VALUES (?, ?, ?, ?, ?)')
       .bind(m.id, ts, status, r.latency, message),
     db.prepare(
@@ -34,9 +46,7 @@ export function recordResult(db: D1Database, m: Monitor, r: CheckResult, ts: num
        ON CONFLICT (monitor_id, day) DO UPDATE SET up = up + excluded.up, down = down + excluded.down, maint = maint + excluded.maint,
        latency_sum = latency_sum + excluded.latency_sum, latency_count = latency_count + excluded.latency_count`,
     ).bind(m.id, dayKey(ts), +(status === STATUS.UP), +(status === STATUS.DOWN), +(status === STATUS.MAINTENANCE), r.latency ?? 0, r.latency == null ? 0 : 1),
-    db.prepare('UPDATE monitors SET status = ?, last_check_at = ?, last_latency = ?, last_message = ? WHERE id = ?')
-      .bind(status, ts, r.latency, message, m.id),
-  ]
+  )
 
   const base = { monitor: { id: m.id, name: m.name, url: m.url }, message, latency: r.latency, time: ts }
   if (status === STATUS.DOWN && m.status !== STATUS.DOWN) {
@@ -85,20 +95,30 @@ async function pool<T, R>(items: T[], size: number, fn: (item: T) => Promise<R>)
 }
 
 /** Checks one monitor now and stores the result. Used by the scheduler and "Check now". */
-export async function checkMonitor(db: D1Database, m: Monitor, maint: Set<number>) {
-  const result = await runCheck(m)
-  return recordResult(db, m, result, Date.now(), maint.has(m.id))
+export async function checkMonitor(db: D1Database, m: Monitor, maint: Set<number>, canRetry?: () => boolean, recheck = false) {
+  const result = await runCheck(m, canRetry)
+  return recordResult(db, m, result, Date.now(), maint.has(m.id), recheck)
 }
 
 export async function tick(db: D1Database, scheduledTime: number, limit: number) {
   const now = scheduledTime
+  const deadline = Date.now() + EXTRA_WORK_MS
+  // Scheduled monitors, plus down ones on every tick to catch recovery early. Ordering by
+  // next_run_at puts scheduled runs first, so rechecks only use leftover slots.
   const { results: due } = await db.prepare(
-    'SELECT * FROM monitors WHERE active = 1 AND next_run_at IS NOT NULL AND next_run_at <= ? ORDER BY next_run_at LIMIT ?',
+    `SELECT * FROM monitors WHERE id IN (
+       SELECT id FROM monitors WHERE active = 1 AND next_run_at <= ?
+       UNION SELECT id FROM monitors WHERE status = 0 AND active = 1 AND type != 'push' AND next_run_at IS NOT NULL
+     ) ORDER BY next_run_at LIMIT ?`,
   ).bind(now, limit).all<Monitor>()
 
   if (due.length) {
+    let spare = limit - due.length
     const maint = await maintenanceMonitorIds(db, now)
     const outcomes = await pool(due, CONCURRENCY, async (m): Promise<Outcome> => {
+      // a monitor already known to be down is retried by the next tick instead
+      const canRetry = () => m.status !== STATUS.DOWN && Date.now() < deadline && spare-- > 0
+      if (m.next_run_at! > now) return Date.now() < deadline ? checkMonitor(db, m, maint, canRetry, true) : { statements: [] }
       // Next run is computed from now, so missed ticks never pile up into a burst.
       const schedule = db.prepare('UPDATE monitors SET next_run_at = ?, last_tick_at = ? WHERE id = ?')
         .bind(nextRunAt(m.cron, m.timezone, now), now, m.id)
@@ -108,10 +128,11 @@ export async function tick(db: D1Database, scheduledTime: number, limit: number)
         const r = recordResult(db, m, { ok: false, latency: null, message: 'No push received since the previous check' }, now, maint.has(m.id))
         return { ...r, statements: [...r.statements, schedule] }
       }
-      const r = await checkMonitor(db, m, maint)
+      const r = await checkMonitor(db, m, maint, canRetry)
       return { ...r, statements: [...r.statements, schedule] }
     })
-    await db.batch(outcomes.flatMap(o => o.statements))
+    const statements = outcomes.flatMap(o => o.statements)
+    if (statements.length) await db.batch(statements)
     await dispatchAlerts(db, outcomes.flatMap(o => (o.alert ? [o.alert] : [])))
   }
 

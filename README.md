@@ -5,7 +5,8 @@ Uptime monitoring on a single Cloudflare Worker (Nuxt 4). Checks run via Cron Tr
 ## Features
 
 - Monitors: HTTP(s), keyword, TCP port, DNS, push/heartbeat
-- Per-monitor cron schedule with timezone, retries, timeout, upside-down mode
+- Per-monitor cron schedule with timezone, timeout, upside-down mode
+- Failed checks are retried once immediately if the run has slots left; down monitors are rechecked every minute until they recover
 - Dashboard, response time charts, uptime history, incidents
 - Public status pages with custom branding and announcements/maintenance windows
 - Notifications: Discord, Slack, Telegram, ntfy, webhook
@@ -40,7 +41,7 @@ pnpm test
 |---|---|
 | `NUXT_ADMIN_USERNAME` / `NUXT_ADMIN_PASSWORD` | Admin credentials (secret) |
 | `NUXT_APP_SECRET` | Session key, min 32 chars (secret) |
-| `NUXT_MAX_CHECKS_PER_TICK` | Max checks per minute (default 40) |
+| `NUXT_MAX_CHECKS_PER_TICK` | Max checks per minute, including retries and rechecks of down monitors (default 40) |
 
 ## Limits
 

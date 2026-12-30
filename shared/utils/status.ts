@@ -28,7 +28,6 @@ export interface Monitor {
   port: number | null
   dns_record_type: string
   timeout_ms: number
-  retries: number
   follow_redirects: number
   upside_down: number
   cron: string

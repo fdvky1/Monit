@@ -136,6 +136,11 @@ async function checkDns(m: Monitor): Promise<CheckResult> {
 }
 
 async function checkOnce(m: Monitor): Promise<CheckResult> {
+  const result = await checkType(m)
+  return m.upside_down ? { ...result, ok: !result.ok, message: `[inverted] ${result.message}` } : result
+}
+
+async function checkType(m: Monitor): Promise<CheckResult> {
   switch (m.type) {
     case 'http':
     case 'keyword': return checkHttp(m)
@@ -145,13 +150,8 @@ async function checkOnce(m: Monitor): Promise<CheckResult> {
   }
 }
 
-/** Runs the check, retrying up to `retries` times before reporting failure. */
-export async function runCheck(m: Monitor): Promise<CheckResult> {
-  let result = await checkOnce(m)
-  for (let i = 0; i < m.retries && !result.ok; i++) {
-    await new Promise(r => setTimeout(r, 2000))
-    result = await checkOnce(m)
-  }
-  if (m.upside_down) result = { ...result, ok: !result.ok, message: `[inverted] ${result.message}` }
-  return result
+/** Runs the check; a failure is retried once, immediately, if `canRetry` allows it. */
+export async function runCheck(m: Monitor, canRetry = () => true): Promise<CheckResult> {
+  const result = await checkOnce(m)
+  return result.ok || !canRetry() ? result : checkOnce(m)
 }

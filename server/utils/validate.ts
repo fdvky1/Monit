@@ -41,7 +41,6 @@ export function parseMonitor(b: any) {
     port: null as number | null,
     dns_record_type: 'A',
     timeout_ms: int(b.timeout_ms, 1000, 30_000, 10_000),
-    retries: int(b.retries, 0, 3, 0),
     follow_redirects: b.follow_redirects === false || b.follow_redirects === 0 ? 0 : 1,
     upside_down: b.upside_down ? 1 : 0,
     cron,

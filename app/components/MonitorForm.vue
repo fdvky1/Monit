@@ -22,7 +22,6 @@ const form = reactive({
   port: m?.port ?? null as number | null,
   dns_record_type: m?.dns_record_type ?? 'A',
   timeout_ms: m?.timeout_ms ?? 10000,
-  retries: m?.retries ?? 0,
   follow_redirects: m ? !!m.follow_redirects : true,
   upside_down: !!m?.upside_down,
   cron: m?.cron ?? '*/5 * * * *',
@@ -144,11 +143,7 @@ async function save() {
         <div>
           <label class="label" for="timeout">Timeout (ms)</label>
           <input id="timeout" v-model.number="form.timeout_ms" type="number" min="1000" max="30000" step="500" class="input">
-        </div>
-        <div>
-          <label class="label" for="retries">Retries before down</label>
-          <input id="retries" v-model.number="form.retries" type="number" min="0" max="3" class="input">
-          <p class="hint">Retried within the same run, 2 s apart.</p>
+          <p class="hint">A failed check is retried once right away before the monitor is marked down.</p>
         </div>
       </div>
     </section>

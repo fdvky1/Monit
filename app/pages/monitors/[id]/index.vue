@@ -172,7 +172,7 @@ const target = computed(() => m.value.url ?? (m.value.hostname ? `${m.value.host
         <div class="flex justify-between gap-4"><span class="text-muted">Meaning</span><span class="text-right">{{ cronText }}</span></div>
         <div class="flex justify-between gap-4"><span class="text-muted">Timezone</span><span>{{ m.timezone }}</span></div>
         <div class="flex justify-between gap-4"><span class="text-muted">Last check</span><span>{{ fmtDate(m.last_check_at) }}</span></div>
-        <div class="flex justify-between gap-4"><span class="text-muted">Next check</span><span>{{ m.active ? fmtDate(m.next_run_at) : 'Paused' }}</span></div>
+        <div class="flex justify-between gap-4"><span class="text-muted">Next check</span><span>{{ !m.active ? 'Paused' : m.status === 0 && m.type !== 'push' ? 'Within a minute (down)' : fmtDate(m.next_run_at) }}</span></div>
         <div class="flex justify-between gap-4"><span class="text-muted">Last result</span><span class="truncate text-right" :title="m.last_message">{{ m.last_message ?? 'No checks yet' }}</span></div>
       </section>
 
