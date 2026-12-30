@@ -24,10 +24,31 @@ export function isValidTimezone(tz: string) {
   }
 }
 
+// Cron evaluation dominates a tick's CPU time and monitors often share a schedule, so results
+// are reused for the same `after`. Starting over when it changes keeps the map small.
+const memo = new Map<string, number | null>()
+let memoAfter = Number.NaN
+
 /** Next run strictly after `after` (ms). Returns null if the expression never fires again. */
 export function nextRunAt(expr: string, timezone: string, after: number) {
+  if (after !== memoAfter) {
+    memo.clear()
+    memoAfter = after
+  }
+  const key = `${expr}|${timezone}`
+  let next = memo.get(key)
+  if (next === undefined) {
+    next = computeNextRun(expr, timezone, after)
+    memo.set(key, next)
+  }
+  return next
+}
+
+function computeNextRun(expr: string, timezone: string, after: number) {
   try {
-    return new Cron(expr, { timezone, paused: true }).nextRun(new Date(after))?.getTime() ?? null
+    // a fixed offset skips croner's slow Intl timezone conversion
+    const zone = timezone === 'UTC' ? { utcOffset: 0 } : { timezone }
+    return new Cron(expr, { ...zone, paused: true }).nextRun(new Date(after))?.getTime() ?? null
   }
   catch {
     return null
